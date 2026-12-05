@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NEON PENALTY 1v1 - Adu Penalti Online</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #060913;
+            background-image: 
+                radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.14) 0%, transparent 55%),
+                radial-gradient(circle at 85% 90%, rgba(59, 130, 246, 0.12) 0%, transparent 50%);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .glass {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.65);
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.45);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        /* Pitch & Goal Styling */
+        .pitch-grass {
+            background: repeating-linear-gradient(
+                0deg,
+                #064e3b 0px,
+                #064e3b 28px,
+                #065f46 28px,
+                #065f46 56px
+            );
+            box-shadow: inset 0 20px 50px rgba(0, 0, 0, 0.65);
+        }
+
+        .goal-net {
+            background-image: 
+                linear-gradient(to right, rgba(255,255,255,0.16) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255,255,255,0.16) 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+
+        .neon-glow-green {
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.35), inset 0 0 12px rgba(16, 185, 129, 0.2);
+        }
+
+        .neon-glow-blue {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.35), inset 0 0 12px rgba(59, 130, 246, 0.2);
+        }
+
+        .zone-btn {
+            transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .zone-btn:hover:not(:disabled) {
+            transform: scale(1.03);
+            background: rgba(16, 185, 129, 0.22);
+            border-color: rgba(52, 211, 153, 0.7);
+        }
+        .zone-btn.selected {
+            background: rgba(16, 185, 129, 0.32);
+            border-color: #10b981;
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.45);
+            transform: scale(1.04);
+        }
+        .zone-btn.selected-keeper {
+            background: rgba(59, 130, 246, 0.32);
+            border-color: #3b82f6;
+            box-shadow: 0 0 25px rgba(59, 130, 246, 0.45);
+            transform: scale(1.04);
+        }
+
+        /* Animations for Keeper & Ball */
+        #keeperEntity {
+            transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+            transform: translateX(-50%) translateY(0) rotate(0deg);
+        }
+        #keeperEntity.dive-Kiri {
+            transform: translateX(-165%) translateY(-10px) rotate(-32deg);
+        }
+        #keeperEntity.dive-Tengah {
+            transform: translateX(-50%) translateY(-16px) scale(1.08);
+        }
+        #keeperEntity.dive-Kanan {
+            transform: translateX(65%) translateY(-10px) rotate(32deg);
+        }
+
+        #ballEntity {
+            transition: all 0.68s cubic-bezier(0.16, 1, 0.3, 1);
+            left: 50%;
+            bottom: 18px;
+            transform: translateX(-50%) scale(1) rotate(0deg);
+        }
+        #ballEntity.shoot-Kiri {
+            left: 20%;
+            bottom: 122px;
+            transform: translateX(-50%) scale(0.56) rotate(-540deg);
+        }
+        #ballEntity.shoot-Tengah {
+            left: 50%;
+            bottom: 128px;
+            transform: translateX(-50%) scale(0.56) rotate(360deg);
+        }
+        #ballEntity.shoot-Kanan {
+            left: 80%;
+            bottom: 122px;
+            transform: translateX(-50%) scale(0.56) rotate(540deg);
+        }
+
+        @keyframes flashGoal {
+            0%, 100% { background-color: transparent; }
+            30% { background-color: rgba(16, 185, 129, 0.28); }
+        }
+        @keyframes flashSave {
+            0%, 100% { background-color: transparent; }
+            30% { background-color: rgba(239, 68, 68, 0.28); }
+        }
+        .animate-goal-flash { animation: flashGoal 0.8s ease-out; }
+        .animate-save-flash { animation: flashSave 0.8s ease-out; }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.75) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop { animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between p-3 sm:p-6">
+
+    <!-- Top Header / Sound Toggle -->
+    <header class="w-full max-w-xl flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                <svg class="w-5 h-5 text-slate-950" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 3.3l2.8 2.03-1.07 3.29h-3.46L10.2 7.33 13 5.3zm-6.1 4.1l2.33 1.7-1.08 3.3-2.92-.95A7.96 7.96 0 016.9 9.4zm2.16 8.35l1.77-2.43h3.34l1.77 2.43A7.93 7.93 0 0112 20c-1.05 0-2.06-.2-2.94-.55zm7.71-3.3l-2.92.95-1.08-3.3 2.33-1.7a7.96 7.96 0 011.67 4.05z"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="font-black tracking-tight text-base sm:text-lg leading-none bg-gradient-to-r from-white via-emerald-200 to-emerald-400 bg-clip-text text-transparent">
+                    NEON PENALTY 1v1
+                </h1>
+                <p class="text-[11px] text-slate-400 font-medium">Adu Penalti Multiplayer Online</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <span id="connStatus" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700/70 text-slate-300">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="connDot"></span>
+                <span id="connText">Menghubungkan...</span>
+            </span>
+            <button id="muteBtn" class="p-2.5 rounded-xl glass-card hover:bg-slate-800 text-slate-300 transition active:scale-95" title="Suara Efek">
+                <svg id="iconSoundOn" class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+                </svg>
+                <svg id="iconSoundOff" class="w-5 h-5 text-slate-500 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Custom Notification Banner (Replaces alert) -->
+    <div id="toastBanner" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl glass border-emerald-500/40 text-sm font-semibold text-white shadow-2xl transition-all">
+        <span id="toastMessage">Pesan sistem</span>
+    </div>
+
+    <!-- MAIN CONTAINER -->
+    <main class="w-full max-w-xl my-auto">
+
+        <!-- VIEW 1: LOBBY -->
+        <section id="lobbyView" class="glass rounded-3xl p-6 sm:p-8 space-y-6 animate-pop">
+            <div class="text-center space-y-2">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold uppercase tracking-wider">
+                    ⚡ Real-Time 2 Player
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white">SIAP ADU PENALTI?</h2>
+                <p class="text-xs sm:text-sm text-slate-400 max-w-sm mx-auto">
+                    Buat room untuk menjadi Penendang pertama, atau masukkan kode room dari temanmu untuk bergabung.
+                </p>
+            </div>
+
+            <!-- Player Name Input -->
+            <div class="space-y-1.5">
+                <label for="playerNameInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    Nama Pemain
+                </label>
+                <input id="playerNameInput" type="text" maxlength="16" placeholder="Masukkan namamu..."
+                    class="w-full px-4 py-3.5 rounded-2xl bg-slate-900/90 border border-slate-700/80 text-white font-semibold placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition">
+            </div>
+
+            <!-- Create Room -->
+            <div class="pt-1">
+                <button id="createRoomBtn" class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-500/25 transition transform active:scale-[0.98] flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    Buat Room (Player 1)
+                </button>
+            </div>
+
+            <div class="relative flex py-1 items-center">
+                <div class="flex-grow border-t border-slate-800"></div>
+                <span class="flex-shrink mx-3 text-xs font-bold uppercase tracking-widest text-slate-500">ATAU GABUNG</span>
+                <div class="flex-grow border-t border-slate-800"></div>
+            </div>
+
+            <!-- Join Room -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <input id="roomCodeInput" type="text" maxlength="4" placeholder="KODE (Mis: K9X2)"
+                    class="w-full sm:w-44 px-4 py-3.5 rounded-2xl bg-slate-900/90 border border-slate-700/80 text-center uppercase font-black tracking-[0.25em] text-emerald-400 placeholder-slate-600 placeholder:tracking-normal placeholder:font-medium focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition">
+                <button id="joinRoomBtn" class="flex-1 py-3.5 px-5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-blue-600/25 transition transform active:scale-[0.98] flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
+                    </svg>
+                    Gabung Room (Player 2)
+                </button>
+            </div>
+        </section>
+
+        <!-- VIEW 2: WAITING ROOM -->
+        <section id="waitingView" class="hidden glass rounded-3xl p-6 sm:p-8 text-center space-y-6 animate-pop">
+            <div class="space-y-2">
+                <span class="inline-block px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold">
+                    MENUNGGU LAWAN BERGABUNG...
+                </span>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-white">Bagikan Kode Room Ini</h2>
+                <p class="text-xs sm:text-sm text-slate-400">Kirim kode 4 huruf di bawah ke temanmu untuk mulai bermain.</p>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-col items-center justify-center gap-3">
+                <div id="displayRoomCode" class="text-4xl sm:text-5xl font-black tracking-[0.28em] text-emerald-400 pl-3 select-all">
+                    ----
+                </div>
+                <button id="copyCodeBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 transition active:scale-95 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+                    </svg>
+                    Salin Kode Room
+                </button>
+            </div>
+
+            <div class="flex items-center justify-center gap-3 text-xs text-slate-400">
+                <div class="w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
+                <span>Menunggu Player 2 masuk ke stadion...</span>
+            </div>
+
+            <button id="cancelWaitBtn" class="text-xs font-semibold text-slate-500 hover:text-rose-400 transition">
+                Batalkan & Kembali ke Lobby
+            </button>
+        </section>
+
+        <!-- VIEW 3: GAME ARENA -->
+        <section id="gameView" class="hidden space-y-3 sm:space-y-4 animate-pop">
+
+            <!-- Scoreboard Card -->
+            <div class="glass rounded-3xl p-4 sm:p-5">
+                <div class="flex items-center justify-between gap-2">
+                    <!-- Player 1 Info -->
+                    <div class="flex-1 text-left">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            <span id="p1NameLabel" class="font-bold text-xs sm:text-sm text-white truncate max-w-[105px] sm:max-w-[140px]">Player 1</span>
+                            <span id="p1YouBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">KAMU</span>
+                        </div>
+                        <div id="p1Dots" class="flex items-center gap-1.5 mt-2">
+                            <!-- 5 Round Dots -->
+                        </div>
+                    </div>
+
+                    <!-- Center Score & VS Badge -->
+                    <div class="flex flex-col items-center px-2">
+                        <div class="flex items-center gap-2.5 sm:gap-3">
+                            <span id="p1ScoreLabel" class="text-2xl sm:text-3xl font-black text-white">0</span>
+                            <span id="vsBadge" class="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-black text-slate-400 tracking-wider cursor-default">
+                                VS
+                            </span>
+                            <span id="p2ScoreLabel" class="text-2xl sm:text-3xl font-black text-white">0</span>
+                        </div>
+                        <span id="roundBadge" class="mt-1 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                            RONDE 1 / 5
+                        </span>
+                    </div>
+
+                    <!-- Player 2 Info -->
+                    <div class="flex-1 text-right">
+                        <div class="flex items-center justify-end gap-1.5">
+                            <span id="p2YouBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold">KAMU</span>
+                            <span id="p2NameLabel" class="font-bold text-xs sm:text-sm text-white truncate max-w-[105px] sm:max-w-[140px]">Player 2</span>
+                            <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+                        </div>
+                        <div id="p2Dots" class="flex items-center justify-end gap-1.5 mt-2">
+                            <!-- 5 Round Dots -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Role & Turn Indicator Bar -->
+                <div id="turnBanner" class="mt-3.5 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-2">
+                        <span id="roleIcon" class="text-base">⚽</span>
+                        <span id="roleInstruction" class="font-bold text-emerald-300">Giliranmu MENENDANG!</span>
+                    </div>
+                    <span id="roomCodeMini" class="font-mono text-[11px] text-slate-500">ROOM: ----</span>
+                </div>
+            </div>
+
+            <!-- Interactive Football Pitch & Goal -->
+            <div id="arenaContainer" class="relative rounded-3xl overflow-hidden border border-slate-800 shadow-2xl pitch-grass h-[290px] sm:h-[330px] flex flex-col justify-between p-4">
+
+                <!-- Stadium Floodlights & Top Atmosphere -->
+                <div class="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-slate-950/85 via-slate-950/40 to-transparent pointer-events-none"></div>
+
+                <!-- Result Overlay Popup (GOL! / DITEPIS!) -->
+                <div id="resultOverlay" class="hidden absolute inset-0 z-30 flex flex-col items-center justify-center pointer-events-none">
+                    <div id="resultBadge" class="px-6 py-3 rounded-2xl glass border-2 font-black text-2xl sm:text-3xl tracking-wider uppercase shadow-2xl animate-pop">
+                        GOOOL! ⚽
+                    </div>
+                    <p id="resultSubtext" class="mt-2 px-3 py-1 rounded-full bg-slate-950/80 text-xs font-semibold text-slate-200">
+                        Tendangan tak terbendung!
+                    </p>
+                </div>
+
+                <!-- GOALPOST FRAME -->
+                <div class="relative z-10 w-full max-w-md mx-auto mt-3">
+                    <!-- Crossbar & Posts -->
+                    <div class="relative h-36 sm:h-40 border-t-[6px] border-x-[6px] border-white rounded-t-xl goal-net shadow-[0_0_25px_rgba(255,255,255,0.25)] overflow-visible">
+
+                        <!-- 3 Clickable Target Zones -->
+                        <div class="grid grid-cols-3 h-full w-full relative z-20">
+                            <button type="button" data-zone="Kiri" class="zone-btn h-full border-r border-white/15 flex flex-col items-center justify-center gap-1 text-white/80 hover:text-white focus:outline-none">
+                                <span class="text-xs sm:text-sm font-black tracking-wider uppercase drop-shadow">KIRI</span>
+                                <span class="text-[10px] font-medium opacity-75">↖</span>
+                            </button>
+                            <button type="button" data-zone="Tengah" class="zone-btn h-full border-r border-white/15 flex flex-col items-center justify-center gap-1 text-white/80 hover:text-white focus:outline-none">
+                                <span class="text-xs sm:text-sm font-black tracking-wider uppercase drop-shadow">TENGAH</span>
+                                <span class="text-[10px] font-medium opacity-75">⬆</span>
+                            </button>
+                            <button type="button" data-zone="Kanan" class="zone-btn h-full flex flex-col items-center justify-center gap-1 text-white/80 hover:text-white focus:outline-none">
+                                <span class="text-xs sm:text-sm font-black tracking-wider uppercase drop-shadow">KANAN</span>
+                                <span class="text-[10px] font-medium opacity-75">↗</span>
+                            </button>
+                        </div>
+
+                        <!-- Goalkeeper SVG Sprite -->
+                        <div id="keeperEntity" class="absolute bottom-0 left-1/2 z-10 pointer-events-none w-20 h-24 flex flex-col items-center justify-end">
+                            <svg viewBox="0 0 100 110" class="w-full h-full drop-shadow-[0_6px_8px_rgba(0,0,0,0.7)]">
+                                <!-- Arms / Gloves -->
+                                <path d="M12 45 L35 52 L65 52 L88 45" stroke="#38bdf8" stroke-width="11" stroke-linecap="round" fill="none"/>
+                                <circle cx="10" cy="44" r="8" fill="#facc15" stroke="#0f172a" stroke-width="2"/>
+                                <circle cx="90" cy="44" r="8" fill="#facc15" stroke="#0f172a" stroke-width="2"/>
+                                <!-- Jersey -->
+                                <rect x="34" y="42" width="32" height="36" rx="8" fill="#0284c7" stroke="#e0f2fe" stroke-width="2"/>
+                                <text x="50" y="65" font-size="14" font-weight="900" fill="#ffffff" text-anchor="middle">1</text>
+                                <!-- Shorts & Legs -->
+                                <rect x="36" y="76" width="28" height="14" rx="4" fill="#0f172a"/>
+                                <line x1="42" y1="90" x2="40" y2="106" stroke="#f8fafc" stroke-width="7" stroke-linecap="round"/>
+                                <line x1="58" y1="90" x2="60" y2="106" stroke="#f8fafc" stroke-width="7" stroke-linecap="round"/>
+                                <!-- Head -->
+                                <circle cx="50" cy="26" r="13" fill="#fde68a" stroke="#0f172a" stroke-width="2"/>
+                                <path d="M38 22 Q50 10 62 22" fill="#1e293b"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Penalty Box Lines & Spot -->
+                <div class="relative flex-1 flex items-end justify-center pointer-events-none">
+                    <!-- White Penalty Box Arc -->
+                    <div class="w-64 h-20 border-t-2 border-x-2 border-white/30 rounded-t-2xl"></div>
+                    <!-- Penalty Spot -->
+                    <div class="absolute bottom-5 w-3 h-1.5 rounded-full bg-white/70"></div>
+
+                    <!-- Football Entity -->
+                    <div id="ballEntity" class="absolute z-20 w-9 h-9 pointer-events-none drop-shadow-[0_10px_10px_rgba(0,0,0,0.8)]">
+                        <svg viewBox="0 0 40 40" class="w-full h-full">
+                            <circle cx="20" cy="20" r="18" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+                            <polygon points="20,10 27,15 24,23 16,23 13,15" fill="#0f172a"/>
+                            <line x1="20" y1="2" x2="20" y2="10" stroke="#0f172a" stroke-width="2"/>
+                            <line x1="36" y1="14" x2="27" y2="15" stroke="#0f172a" stroke-width="2"/>
+                            <line x1="31" y1="33" x2="24" y2="23" stroke="#0f172a" stroke-width="2"/>
+                            <line x1="9" y1="33" x2="16" y2="23" stroke="#0f172a" stroke-width="2"/>
+                            <line x1="4" y1="14" x2="13" y2="15" stroke="#0f172a" stroke-width="2"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Controls Panel -->
+            <div class="glass rounded-3xl p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between text-xs">
+                    <span id="selectionHint" class="text-slate-400 font-medium">Pilih sudut gawang (Kiri / Tengah / Kanan)</span>
+                    <span id="opponentStatusBadge" class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 font-semibold">
+                        Lawan berpikir...
+                    </span>
+                </div>
+
+                <button id="lockChoiceBtn" disabled class="w-full py-3.5 px-5 rounded-2xl bg-slate-800 text-slate-500 font-extrabold text-sm sm:text-base transition flex items-center justify-center gap-2 cursor-not-allowed">
+                    <span>Pilih Arah Terlebih Dahulu</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- VIEW 4: VICTORY / MATCH OVER -->
+        <section id="victoryView" class="hidden glass rounded-3xl p-6 sm:p-8 text-center space-y-6 animate-pop">
+            <div class="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-xl shadow-amber-500/25 text-4xl">
+                🏆
+            </div>
+
+            <div class="space-y-1.5">
+                <span id="victoryTag" class="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-extrabold uppercase tracking-wider">
+                    PERTANDINGAN SELESAI
+                </span>
+                <h2 id="winnerTitle" class="text-2xl sm:text-3xl font-black text-white">PLAYER 1 MENANG!</h2>
+                <p id="finalScoreSummary" class="text-sm text-slate-400 font-medium">Skor Akhir: 4 - 3</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-slate-900/80 border border-slate-800">
+                <div class="text-center border-r border-slate-800">
+                    <div id="finalP1Name" class="text-xs font-bold text-slate-400 truncate">Player 1</div>
+                    <div id="finalP1Score" class="text-3xl font-black text-emerald-400 mt-1">0</div>
+                </div>
+                <div class="text-center">
+                    <div id="finalP2Name" class="text-xs font-bold text-slate-400 truncate">Player 2</div>
+                    <div id="finalP2Score" class="text-3xl font-black text-blue-400 mt-1">0</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="rematchBtn" class="flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition active:scale-95">
+                    🔄 Main Lagi (Rematch)
+                </button>
+                <button id="backLobbyBtn" class="py-3.5 px-5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition active:scale-95">
+                    Keluar Room
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Subtle Footer with Stealth Trigger -->
+    <footer class="w-full max-w-xl mt-4 pt-2 flex items-center justify-center">
+        <div id="engineFooterTrigger" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono text-slate-500 cursor-pointer select-none">
+            <span id="stealthDot" style="width: 5px; height: 5px; background-color: #334155;" class="rounded-full inline-block transition-colors duration-300"></span>
+            <span>v1.0.4 • Realtime Engine</span>
+        </div>
+    </footer>
+
+    <!-- FIREBASE & GAME ENGINE -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // KONFIGURASI FIREBASE UNTUK DEPLOY (Netlify / Vercel / Hosting Sendiri)
+        // Ganti nilai di bawah ini dengan Firebase Config milikmu saat deploy mandiri!
+        // =========================================================================
+        const DEPLOY_FIREBASE_CONFIG = {
+            apiKey: "PASTE_YOUR_API_KEY_HERE",
+            authDomain: "YOUR_PROJECT.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT.appspot.com",
+            messagingSenderId: "000000000000",
+            appId: "1:000000000000:web:000000000000"
+        };
+
+        // Deteksi otomatis environment atau fallback ke DEPLOY_FIREBASE_CONFIG
+        const isEmbeddedEnv = typeof __firebase_config !== 'undefined';
+        const firebaseConfig = isEmbeddedEnv ? JSON.parse(__firebase_config) : DEPLOY_FIREBASE_CONFIG;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'neon-penalty-1v1';
+
+        // Inisialisasi Firebase
+        let app, auth, db, currentUser = null;
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        } catch (err) {
+            console.error("Firebase init error:", err);
+        }
+
+        // Helper Path Firestore (Mematuhi aturan /artifacts/{appId}/public/data/... saat di environment, atau penalty_rooms saat deploy)
+        function getRoomDocRef(roomCode) {
+            if (isEmbeddedEnv) {
+                return doc(db, 'artifacts', appId, 'public', 'data', 'penalty_rooms', roomCode);
+            }
+            return doc(db, 'penalty_rooms', roomCode);
+        }
+
+        // =========================================================================
+        // WEB AUDIO API SYNTHESIZER (Tanpa File Audio Eksternal)
+        // =========================================================================
+        class SoundFX {
+            constructor() {
+                this.muted = false;
+                this.ctx = null;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+            playWhistle() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(2800, now);
+                osc.frequency.linearRampToValueAtTime(3100, now + 0.08);
+                osc.frequency.setValueAtTime(2750, now + 0.14);
+                osc.frequency.linearRampToValueAtTime(3050, now + 0.28);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.33);
+            }
+            playKick() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(160, now);
+                osc.frequency.exponentialRampToValueAtTime(38, now + 0.18);
+                gain.gain.setValueAtTime(0.35, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.21);
+            }
+            playGoal() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+                    gain.gain.setValueAtTime(0.11, now + idx * 0.09);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.38);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.09);
+                    osc.stop(now + idx * 0.09 + 0.4);
+                });
+            }
+            playSave() {
+                if (this.muted) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.linearRampToValueAtTime(130, now + 0.35);
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            }
+        }
+        const sfx = new SoundFX();
+
+        // =========================================================================
+        // STATE GAME & STEALTH AUTOWIN VARIABLES
+        // =========================================================================
+        let myRole = null; // 'player1' | 'player2'
+        let currentRoomCode = null;
+        let unsubscribeRoom = null;
+        let selectedZone = null;
+        let isAnimatingReveal = false;
+        let lastResolvedTurnKey = null;
+
+        // Stealth Autowin State (Hanya aktif untuk Player 1)
+        let p1AutoWin = false;
+        let footerTapTimestamps = [];
+
+        // =========================================================================
+        // DOM REFERENCES
+        // =========================================================================
+        const views = {
+            lobby: document.getElementById('lobbyView'),
+            waiting: document.getElementById('waitingView'),
+            game: document.getElementById('gameView'),
+            victory: document.getElementById('victoryView')
+        };
+
+        const el = {
+            connDot: document.getElementById('connDot'),
+            connText: document.getElementById('connText'),
+            muteBtn: document.getElementById('muteBtn'),
+            iconSoundOn: document.getElementById('iconSoundOn'),
+            iconSoundOff: document.getElementById('iconSoundOff'),
+            toastBanner: document.getElementById('toastBanner'),
+            toastMessage: document.getElementById('toastMessage'),
+
+            playerNameInput: document.getElementById('playerNameInput'),
+            createRoomBtn: document.getElementById('createRoomBtn'),
+            roomCodeInput: document.getElementById('roomCodeInput'),
+            joinRoomBtn: document.getElementById('joinRoomBtn'),
+
+            displayRoomCode: document.getElementById('displayRoomCode'),
+            copyCodeBtn: document.getElementById('copyCodeBtn'),
+            cancelWaitBtn: document.getElementById('cancelWaitBtn'),
+
+            p1NameLabel: document.getElementById('p1NameLabel'),
+            p2NameLabel: document.getElementById('p2NameLabel'),
+            p1YouBadge: document.getElementById('p1YouBadge'),
+            p2YouBadge: document.getElementById('p2YouBadge'),
+            p1Dots: document.getElementById('p1Dots'),
+            p2Dots: document.getElementById('p2Dots'),
+            p1ScoreLabel: document.getElementById('p1ScoreLabel'),
+            p2ScoreLabel: document.getElementById('p2ScoreLabel'),
+            vsBadge: document.getElementById('vsBadge'),
+            roundBadge: document.getElementById('roundBadge'),
+            roleIcon: document.getElementById('roleIcon'),
+            roleInstruction: document.getElementById('roleInstruction'),
+            roomCodeMini: document.getElementById('roomCodeMini'),
+
+            arenaContainer: document.getElementById('arenaContainer'),
+            resultOverlay: document.getElementById('resultOverlay'),
+            resultBadge: document.getElementById('resultBadge'),
+            resultSubtext: document.getElementById('resultSubtext'),
+            keeperEntity: document.getElementById('keeperEntity'),
+            ballEntity: document.getElementById('ballEntity'),
+            zoneBtns: document.querySelectorAll('.zone-btn'),
+
+            selectionHint: document.getElementById('selectionHint'),
+            opponentStatusBadge: document.getElementById('opponentStatusBadge'),
+            lockChoiceBtn: document.getElementById('lockChoiceBtn'),
+
+            victoryTag: document.getElementById('victoryTag'),
+            winnerTitle: document.getElementById('winnerTitle'),
+            finalScoreSummary: document.getElementById('finalScoreSummary'),
+            finalP1Name: document.getElementById('finalP1Name'),
+            finalP2Name: document.getElementById('finalP2Name'),
+            finalP1Score: document.getElementById('finalP1Score'),
+            finalP2Score: document.getElementById('finalP2Score'),
+            rematchBtn: document.getElementById('rematchBtn'),
+            backLobbyBtn: document.getElementById('backLobbyBtn'),
+
+            engineFooterTrigger: document.getElementById('engineFooterTrigger'),
+            stealthDot: document.getElementById('stealthDot')
+        };
+
+        // =========================================================================
+        // UI HELPERS
+        // =========================================================================
+        let toastTimer = null;
+        function showToast(msg, isError = false) {
+            el.toastMessage.textContent = msg;
+            el.toastBanner.classList.remove('hidden', 'border-emerald-500/40', 'border-rose-500/50', 'text-rose-200');
+            if (isError) {
+                el.toastBanner.classList.add('border-rose-500/50', 'text-rose-200');
+            } else {
+                el.toastBanner.classList.add('border-emerald-500/40');
+            }
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.toastBanner.classList.add('hidden');
+            }, 2800);
+        }
+
+        function switchView(target) {
+            Object.values(views).forEach(v => v.classList.add('hidden'));
+            views[target].classList.remove('hidden');
+        }
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 4; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        // =========================================================================
+        // AUTHENTICATION ON LOAD
+        // =========================================================================
+        async function initAuth() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+                el.connDot.classList.remove('bg-amber-400', 'animate-pulse');
+                el.connDot.classList.add('bg-emerald-400');
+                el.connText.textContent = 'Server Online';
+            } catch (error) {
+                console.error("Auth error:", error);
+                el.connDot.classList.remove('bg-amber-400');
+                el.connDot.classList.add('bg-rose-500');
+                el.connText.textContent = 'Koneksi Gagal';
+                showToast("Gagal terhubung ke server. Periksa Firebase Config.", true);
+            }
+        }
+        initAuth();
+
+        // =========================================================================
+        // STEALTH / HIDDEN PLAYER 1 AUTOWIN TRIGGER
+        // =========================================================================
+        el.engineFooterTrigger.addEventListener('click', () => {
+            // Hanya aktif jika user saat ini adalah Player 1
+            if (myRole !== 'player1') return;
+
+            const now = Date.now();
+            footerTapTimestamps.push(now);
+            // Simpan tap dalam 3 detik terakhir
+            footerTapTimestamps = footerTapTimestamps.filter(t => now - t <= 3000);
+
+            if (footerTapTimestamps.length >= 5) {
+                footerTapTimestamps = [];
+                p1AutoWin = !p1AutoWin;
+                // Indikator titik kecil 5px tanpa teks/notifikasi apapun
+                el.stealthDot.style.backgroundColor = p1AutoWin ? '#10b981' : '#334155';
+            }
+        });
+
+        // Bonus Stealth Shortcut: Double-click badge VS saat p1AutoWin aktif -> Instan Menang
+        el.vsBadge.addEventListener('dblclick', async () => {
+            if (myRole !== 'player1' || !p1AutoWin || !currentRoomCode || !currentUser) return;
+            try {
+                const roomRef = getRoomDocRef(currentRoomCode);
+                const snap = await getDoc(roomRef);
+                if (!snap.exists()) return;
+                const data = snap.data();
+                if (data.status !== 'playing') return;
+
+                const winScore = Math.max(data.p1Score + 1, data.p2Score + 1, 5);
+                await updateDoc(roomRef, {
+                    p1Score: winScore,
+                    status: 'finished',
+                    winner: 'player1',
+                    updatedAt: Date.now()
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        });
+
+        // =========================================================================
+        // SOUND TOGGLE
+        // =========================================================================
+        el.muteBtn.addEventListener('click', () => {
+            sfx.muted = !sfx.muted;
+            el.iconSoundOn.classList.toggle('hidden', sfx.muted);
+            el.iconSoundOff.classList.toggle('hidden', !sfx.muted);
+            if (!sfx.muted) sfx.playWhistle();
+        });
+
+        // =========================================================================
+        // CREATE & JOIN ROOM LOGIC
+        // =========================================================================
+        el.createRoomBtn.addEventListener('click', async () => {
+            if (!currentUser) {
+                showToast("Tunggu sebentar, menghubungkan ke server...", true);
+                return;
+            }
+            sfx.init();
+            const rawName = el.playerNameInput.value.trim();
+            const p1Name = rawName || "Player 1";
+            const code = generateRoomCode();
+
+            el.createRoomBtn.disabled = true;
+            try {
+                const roomRef = getRoomDocRef(code);
+                const initialData = {
+                    roomCode: code,
+                    status: 'waiting', // waiting | playing | finished
+                    player1: { uid: currentUser.uid, name: p1Name },
+                    player2: null,
+                    round: 1,
+                    phase: 'A', // A: P1 Shooter & P2 Keeper | B: P2 Shooter & P1 Keeper
+                    p1Choice: null,
+                    p2Choice: null,
+                    p1Score: 0,
+                    p2Score: 0,
+                    p1History: [], // array of booleans (true = goal, false = save)
+                    p2History: [],
+                    lastTurnResult: null,
+                    winner: null,
+                    updatedAt: Date.now()
+                };
+
+                await setDoc(roomRef, initialData);
+                myRole = 'player1';
+                currentRoomCode = code;
+                lastResolvedTurnKey = null;
+
+                el.displayRoomCode.textContent = code;
+                switchView('waiting');
+                listenToRoom(code);
+                sfx.playWhistle();
+            } catch (error) {
+                console.error("Create room error:", error);
+                showToast("Gagal membuat room. Pastikan Firebase Config valid.", true);
+            } finally {
+                el.createRoomBtn.disabled = false;
+            }
+        });
+
+        el.joinRoomBtn.addEventListener('click', async () => {
+            if (!currentUser) {
+                showToast("Tunggu sebentar, menghubungkan ke server...", true);
+                return;
+            }
+            sfx.init();
+            const code = el.roomCodeInput.value.trim().toUpperCase();
+            if (code.length !== 4) {
+                showToast("Masukkan 4 huruf kode room!", true);
+                return;
+            }
+
+            const rawName = el.playerNameInput.value.trim();
+            const p2Name = rawName || "Player 2";
+
+            el.joinRoomBtn.disabled = true;
+            try {
+                const roomRef = getRoomDocRef(code);
+                const snap = await getDoc(roomRef);
+
+                if (!snap.exists()) {
+                    showToast("Room tidak ditemukan! Periksa kode lagi.", true);
+                    el.joinRoomBtn.disabled = false;
+                    return;
+                }
+
+                const data = snap.data();
+                if (data.status !== 'waiting' && data.player2?.uid !== currentUser.uid) {
+                    showToast("Room sudah penuh atau pertandingan sedang berjalan.", true);
+                    el.joinRoomBtn.disabled = false;
+                    return;
+                }
+
+                // Pastikan stealth reset jika join sebagai Player 2
+                p1AutoWin = false;
+                el.stealthDot.style.backgroundColor = '#334155';
+
+                await updateDoc(roomRef, {
+                    player2: { uid: currentUser.uid, name: p2Name },
+                    status: 'playing',
+                    updatedAt: Date.now()
+                });
+
+                myRole = 'player2';
+                currentRoomCode = code;
+                lastResolvedTurnKey = null;
+
+                listenToRoom(code);
+                sfx.playWhistle();
+            } catch (error) {
+                console.error("Join room error:", error);
+                showToast("Gagal bergabung ke room.", true);
+            } finally {
+                el.joinRoomBtn.disabled = false;
+            }
+        });
+
+        // Copy Room Code (Using document.execCommand for iframe compatibility)
+        el.copyCodeBtn.addEventListener('click', () => {
+            const code = el.displayRoomCode.textContent;
+            const tempInput = document.createElement('input');
+            tempInput.value = code;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`Kode room "${code}" berhasil disalin!`);
+        });
+
+        el.cancelWaitBtn.addEventListener('click', () => {
+            leaveRoomCleanup();
+            switchView('lobby');
+        });
+
+        el.backLobbyBtn.addEventListener('click', () => {
+            leaveRoomCleanup();
+            switchView('lobby');
+        });
+
+        function leaveRoomCleanup() {
+            if (unsubscribeRoom) {
+                unsubscribeRoom();
+                unsubscribeRoom = null;
+            }
+            myRole = null;
+            currentRoomCode = null;
+            selectedZone = null;
+            isAnimatingReveal = false;
+            lastResolvedTurnKey = null;
+            p1AutoWin = false;
+            el.stealthDot.style.backgroundColor = '#334155';
+        }
+
+        // =========================================================================
+        // REAL-TIME FIRESTORE LISTENER & TURN RESOLUTION
+        // =========================================================================
+        function listenToRoom(code) {
+            if (unsubscribeRoom) unsubscribeRoom();
+            const roomRef = getRoomDocRef(code);
+
+            unsubscribeRoom = onSnapshot(roomRef, (snapshot) => {
+                if (!snapshot.exists()) {
+                    showToast("Room telah ditutup.", true);
+                    leaveRoomCleanup();
+                    switchView('lobby');
+                    return;
+                }
+
+                const data = snapshot.data();
+                handleRoomStateUpdate(data);
+            }, (error) => {
+                console.error("Snapshot error:", error);
+                showToast("Koneksi real-time terputus.", true);
+            });
+        }
+
+        async function handleRoomStateUpdate(data) {
+            if (data.status === 'waiting') {
+                switchView('waiting');
+                return;
+            }
+
+            // Sinkronkan animasi reveal jika ada hasil tendangan baru yang belum diputar di client ini
+            if (data.lastTurnResult && data.lastTurnResult.turnKey !== lastResolvedTurnKey) {
+                lastResolvedTurnKey = data.lastTurnResult.turnKey;
+                await playTurnRevealAnimation(data);
+            }
+
+            if (data.status === 'finished') {
+                renderVictoryScreen(data);
+                return;
+            }
+
+            if (data.status === 'playing') {
+                switchView('game');
+                renderGameBoard(data);
+
+                // Jika kedua pemain sudah mengunci pilihan, Player 1 menghitung & mengupdate hasil turn
+                if (data.p1Choice && data.p2Choice && myRole === 'player1' && !isAnimatingReveal) {
+                    const currentTurnKey = `R${data.round}-P${data.phase}`;
+                    if (data.lastTurnResult?.turnKey !== currentTurnKey) {
+                        await resolveTurnAsHost(data, currentTurnKey);
+                    }
+                }
+            }
+        }
+
+        // =========================================================================
+        // HOST TURN CALCULATION (WITH STEALTH AUTOWIN LOGIC)
+        // =========================================================================
+        async function resolveTurnAsHost(data, turnKey) {
+            const roomRef = getRoomDocRef(data.roomCode);
+            const isPhaseA = data.phase === 'A'; // A: P1 Shooter, P2 Keeper | B: P2 Shooter, P1 Keeper
+
+            let shotDir = isPhaseA ? data.p1Choice : data.p2Choice;
+            let diveDir = isPhaseA ? data.p2Choice : data.p1Choice;
+
+            // STEALTH AUTOWIN LOGIC (Seamless & Undetectable)
+            if (p1AutoWin) {
+                if (isPhaseA) {
+                    // Player 1 menendang: jika kiper lawan menebak arah yang sama, geser lompatan kiper ke arah lain
+                    if (diveDir === shotDir) {
+                        const overrideMap = {
+                            'Kiri': 'Kanan',
+                            'Tengah': 'Kiri',
+                            'Kanan': 'Tengah'
+                        };
+                        diveDir = overrideMap[shotDir] || 'Kanan';
+                    }
+                } else {
+                    // Player 1 menjadi kiper: lompatan kiper selalu mengikuti arah tendangan Player 2
+                    diveDir = shotDir;
+                }
+            }
+
+            const isGoal = shotDir !== diveDir;
+
+            let newP1Score = data.p1Score;
+            let newP2Score = data.p2Score;
+            const newP1History = [...(data.p1History || [])];
+            const newP2History = [...(data.p2History || [])];
+
+            if (isPhaseA) {
+                if (isGoal) newP1Score += 1;
+                newP1History.push(isGoal);
+            } else {
+                if (isGoal) newP2Score += 1;
+                newP2History.push(isGoal);
+            }
+
+            // Tentukan fase / ronde berikutnya & cek pemenang (Best of 5 + Sudden Death)
+            let nextRound = data.round;
+            let nextPhase = isPhaseA ? 'B' : 'A';
+            let nextStatus = 'playing';
+            let winner = null;
+
+            const p1Taken = newP1History.length;
+            const p2Taken = newP2History.length;
+
+            if (data.round <= 5) {
+                // Early knockout check dalam 5 ronde reguler
+                const p1Remaining = 5 - p1Taken;
+                const p2Remaining = 5 - p2Taken;
+
+                if (newP1Score > newP2Score + p2Remaining) {
+                    nextStatus = 'finished';
+                    winner = 'player1';
+                } else if (newP2Score > newP1Score + p1Remaining) {
+                    nextStatus = 'finished';
+                    winner = 'player2';
+                } else if (!isPhaseA) {
+                    // Selesai Phase B di ronde ke-5
+                    if (data.round === 5) {
+                        if (newP1Score > newP2Score) {
+                            nextStatus = 'finished';
+                            winner = 'player1';
+                        } else if (newP2Score > newP1Score) {
+                            nextStatus = 'finished';
+                            winner = 'player2';
+                        } else {
+                            // Imbang setelah 5 ronde -> lanjut Sudden Death (Ronde 6+)
+                            nextRound = 6;
+                            nextPhase = 'A';
+                        }
+                    } else {
+                        nextRound = data.round + 1;
+                    }
+                }
+            } else {
+                // Sudden Death (Ronde >= 6): kedua pemain menendang di ronde yang sama, jika skor beda -> selesai
+                if (!isPhaseA) {
+                    if (newP1Score > newP2Score) {
+                        nextStatus = 'finished';
+                        winner = 'player1';
+                    } else if (newP2Score > newP1Score) {
+                        nextStatus = 'finished';
+                        winner = 'player2';
+                    } else {
+                        nextRound = data.round + 1;
+                    }
+                }
+            }
+
+            await updateDoc(roomRef, {
+                p1Score: newP1Score,
+                p2Score: newP2Score,
+                p1History: newP1History,
+                p2History: newP2History,
+                round: nextRound,
+                phase: nextPhase,
+                p1Choice: null,
+                p2Choice: null,
+                status: nextStatus,
+                winner: winner,
+                lastTurnResult: {
+                    turnKey,
+                    shooterRole: isPhaseA ? 'player1' : 'player2',
+                    shotDir,
+                    diveDir,
+                    isGoal
+                },
+                updatedAt: Date.now()
+            });
+        }
+
+        // =========================================================================
+        // 1.5s ANIMATED REVEAL (BALL, KEEPER, SOUND & FLASH)
+        // =========================================================================
+        function playTurnRevealAnimation(data) {
+            return new Promise((resolve) => {
+                isAnimatingReveal = true;
+                const res = data.lastTurnResult;
+
+                // Disable tombol selama animasi
+                el.zoneBtns.forEach(btn => btn.disabled = true);
+                el.lockChoiceBtn.disabled = true;
+                el.lockChoiceBtn.className = "w-full py-3.5 px-5 rounded-2xl bg-slate-800 text-slate-400 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 cursor-not-allowed";
+                el.lockChoiceBtn.innerHTML = `<span>Menampilkan Hasil...</span>`;
+
+                // Reset posisi bola & kiper dulu
+                el.ballEntity.className = "absolute z-20 w-9 h-9 pointer-events-none drop-shadow-[0_10px_10px_rgba(0,0,0,0.8)]";
+                el.keeperEntity.className = "absolute bottom-0 left-1/2 z-10 pointer-events-none w-20 h-24 flex flex-col items-center justify-end";
+
+                // Trigger animasi tendangan & lompatan kiper setelah frame render singkat
+                requestAnimationFrame(() => {
+                    setTimeout(() => {
+                        sfx.playKick();
+                        el.ballEntity.classList.add(`shoot-${res.shotDir}`);
+                        el.keeperEntity.classList.add(`dive-${res.diveDir}`);
+                    }, 80);
+
+                    // Tampilkan hasil Gol / Ditepis pada 650ms
+                    setTimeout(() => {
+                        el.resultOverlay.classList.remove('hidden');
+                        el.resultBadge.className = "px-6 py-3 rounded-2xl glass border-2 font-black text-2xl sm:text-3xl tracking-wider uppercase shadow-2xl animate-pop";
+
+                        if (res.isGoal) {
+                            sfx.playGoal();
+                            el.arenaContainer.classList.add('animate-goal-flash');
+                            el.resultBadge.classList.add('border-emerald-400', 'text-emerald-300', 'neon-glow-green');
+                            el.resultBadge.textContent = "GOOOL! ⚽🔥";
+                            el.resultSubtext.textContent = `Tendangan ke ${res.shotDir}, Kiper melompat ke ${res.diveDir}`;
+                        } else {
+                            sfx.playSave();
+                            el.arenaContainer.classList.add('animate-save-flash');
+                            el.resultBadge.classList.add('border-rose-500', 'text-rose-400');
+                            el.resultBadge.textContent = "DITEPIS! 🧤🚫";
+                            el.resultSubtext.textContent = `Kiper membaca arah ${res.diveDir} dengan sempurna!`;
+                        }
+                    }, 650);
+
+                    // Selesai 1.85s: reset animasi & lanjutkan ke giliran berikutnya
+                    setTimeout(() => {
+                        el.resultOverlay.classList.add('hidden');
+                        el.arenaContainer.classList.remove('animate-goal-flash', 'animate-save-flash');
+                        el.ballEntity.className = "absolute z-20 w-9 h-9 pointer-events-none drop-shadow-[0_10px_10px_rgba(0,0,0,0.8)]";
+                        el.keeperEntity.className = "absolute bottom-0 left-1/2 z-10 pointer-events-none w-20 h-24 flex flex-col items-center justify-end";
+                        selectedZone = null;
+                        isAnimatingReveal = false;
+                        resolve();
+                    }, 1900);
+                });
+            });
+        }
+
+        // =========================================================================
+        // RENDER GAME BOARD & CONTROLS
+        // =========================================================================
+        function renderRoundDots(container, history, totalRounds) {
+            const count = Math.max(5, totalRounds);
+            let html = '';
+            for (let i = 0; i < count; i++) {
+                if (i < history.length) {
+                    if (history[i]) {
+                        html += `<span class="w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981]" title="Gol"></span>`;
+                    } else {
+                        html += `<span class="w-3 h-3 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]" title="Gagal"></span>`;
+                    }
+                } else {
+                    html += `<span class="w-3 h-3 rounded-full bg-slate-800 border border-slate-700"></span>`;
+                }
+            }
+            container.innerHTML = html;
+        }
+
+        function renderGameBoard(data) {
+            if (isAnimatingReveal) return;
+
+            el.p1NameLabel.textContent = data.player1?.name || "Player 1";
+            el.p2NameLabel.textContent = data.player2?.name || "Player 2";
+            el.p1YouBadge.classList.toggle('hidden', myRole !== 'player1');
+            el.p2YouBadge.classList.toggle('hidden', myRole !== 'player2');
+
+            el.p1ScoreLabel.textContent = data.p1Score;
+            el.p2ScoreLabel.textContent = data.p2Score;
+            el.roomCodeMini.textContent = `ROOM: ${data.roomCode}`;
+
+            if (data.round > 5) {
+                el.roundBadge.textContent = `SUDDEN DEATH • RONDE ${data.round}`;
+                el.roundBadge.className = "mt-1 text-[10px] font-black uppercase tracking-wider text-amber-400 animate-pulse";
+            } else {
+                el.roundBadge.textContent = `RONDE ${data.round} / 5`;
+                el.roundBadge.className = "mt-1 text-[10px] font-bold uppercase tracking-wider text-emerald-400";
+            }
+
+            renderRoundDots(el.p1Dots, data.p1History || [], data.round);
+            renderRoundDots(el.p2Dots, data.p2History || [], data.round);
+
+            // Tentukan apakah user saat ini Penendang atau Kiper
+            const isPhaseA = data.phase === 'A';
+            const amIShooter = (isPhaseA && myRole === 'player1') || (!isPhaseA && myRole === 'player2');
+
+            if (amIShooter) {
+                el.roleIcon.textContent = "⚽";
+                el.roleInstruction.textContent = "Giliranmu MENENDANG! Pilih sudut tembakan.";
+                el.roleInstruction.className = "font-bold text-emerald-300";
+            } else {
+                el.roleIcon.textContent = "🧤";
+                el.roleInstruction.textContent = "Giliranmu MENJAGA GAWANG! Tebak arah bola.";
+                el.roleInstruction.className = "font-bold text-blue-300";
+            }
+
+            // Status Pilihan Saya & Lawan
+            const myChoice = myRole === 'player1' ? data.p1Choice : data.p2Choice;
+            const oppChoice = myRole === 'player1' ? data.p2Choice : data.p1Choice;
+
+            if (oppChoice) {
+                el.opponentStatusBadge.textContent = "Lawan sudah mengunci ✓";
+                el.opponentStatusBadge.className = "px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold";
+            } else {
+                el.opponentStatusBadge.textContent = "Lawan sedang memilih...";
+                el.opponentStatusBadge.className = "px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 font-semibold";
+            }
+
+            // Update Zona Gawang UI
+            el.zoneBtns.forEach(btn => {
+                const z = btn.dataset.zone;
+                btn.classList.remove('selected', 'selected-keeper');
+                btn.disabled = Boolean(myChoice);
+
+                const activeZone = myChoice || selectedZone;
+                if (activeZone === z) {
+                    btn.classList.add(amIShooter ? 'selected' : 'selected-keeper');
+                }
+            });
+
+            // Update Tombol Kunci Pilihan
+            if (myChoice) {
+                el.selectionHint.textContent = `Pilihanmu terkunci: ${myChoice.toUpperCase()}`;
+                el.lockChoiceBtn.disabled = true;
+                el.lockChoiceBtn.className = "w-full py-3.5 px-5 rounded-2xl bg-slate-800/90 border border-slate-700 text-amber-300 font-bold text-sm sm:text-base flex items-center justify-center gap-2 cursor-wait";
+                el.lockChoiceBtn.innerHTML = `
+                    <span class="w-4 h-4 border-2 border-amber-300 border-t-transparent rounded-full animate-spin"></span>
+                    <span>Menunggu lawan memilih...</span>
+                `;
+            } else if (selectedZone) {
+                el.selectionHint.textContent = `Target dipilih: ${selectedZone.toUpperCase()}`;
+                el.lockChoiceBtn.disabled = false;
+                const btnGradient = amIShooter
+                    ? "from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-emerald-500/25"
+                    : "from-blue-500 to-indigo-500 hover:from-blue-400 hover:to-indigo-400 text-white shadow-blue-500/25";
+                el.lockChoiceBtn.className = `w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r ${btnGradient} font-extrabold text-sm sm:text-base shadow-lg transition transform active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer`;
+                el.lockChoiceBtn.innerHTML = `<span>🔒 Kunci Pilihan (${selectedZone})</span>`;
+            } else {
+                el.selectionHint.textContent = amIShooter ? "Klik area gawang untuk mengarahkan tendangan" : "Klik area gawang untuk melompat menepis";
+                el.lockChoiceBtn.disabled = true;
+                el.lockChoiceBtn.className = "w-full py-3.5 px-5 rounded-2xl bg-slate-800 text-slate-500 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 cursor-not-allowed";
+                el.lockChoiceBtn.innerHTML = `<span>Pilih Arah Terlebih Dahulu</span>`;
+            }
+        }
+
+        // =========================================================================
+        // ZONE SELECTION & LOCK-IN HANDLERS
+        // =========================================================================
+        el.zoneBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (btn.disabled || isAnimatingReveal) return;
+                sfx.init();
+                selectedZone = btn.dataset.zone;
+
+                // Visual highlight langsung sebelum dikirim
+                el.zoneBtns.forEach(b => b.classList.remove('selected', 'selected-keeper'));
+                btn.classList.add('selected');
+
+                el.selectionHint.textContent = `Target dipilih: ${selectedZone.toUpperCase()}`;
+                el.lockChoiceBtn.disabled = false;
+                el.lockChoiceBtn.className = "w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-500/25 transition transform active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer";
+                el.lockChoiceBtn.innerHTML = `<span>🔒 Kunci Pilihan (${selectedZone})</span>`;
+            });
+        });
+
+        el.lockChoiceBtn.addEventListener('click', async () => {
+            if (!selectedZone || !currentRoomCode || !myRole || isAnimatingReveal) return;
+            el.lockChoiceBtn.disabled = true;
+
+            try {
+                const roomRef = getRoomDocRef(currentRoomCode);
+                const fieldToUpdate = myRole === 'player1' ? 'p1Choice' : 'p2Choice';
+                await updateDoc(roomRef, {
+                    [fieldToUpdate]: selectedZone,
+                    updatedAt: Date.now()
+                });
+            } catch (error) {
+                console.error("Lock choice error:", error);
+                showToast("Gagal mengirim pilihan. Coba lagi.", true);
+                el.lockChoiceBtn.disabled = false;
+            }
+        });
+
+        // =========================================================================
+        // VICTORY & REMATCH
+        // =========================================================================
+        function renderVictoryScreen(data) {
+            switchView('victory');
+            const p1Name = data.player1?.name || "Player 1";
+            const p2Name = data.player2?.name || "Player 2";
+            const winnerName = data.winner === 'player1' ? p1Name : p2Name;
+            const isMeWinner = data.winner === myRole;
+
+            el.victoryTag.textContent = isMeWinner ? "🎉 KAMU MENANG!" : "PERTANDINGAN SELESAI";
+            el.winnerTitle.textContent = `${winnerName.toUpperCase()} JUARA!`;
+            el.finalScoreSummary.textContent = `Skor Akhir: ${data.p1Score} - ${data.p2Score}`;
+
+            el.finalP1Name.textContent = p1Name;
+            el.finalP2Name.textContent = p2Name;
+            el.finalP1Score.textContent = data.p1Score;
+            el.finalP2Score.textContent = data.p2Score;
+        }
+
+        el.rematchBtn.addEventListener('click', async () => {
+            if (!currentRoomCode) return;
+            el.rematchBtn.disabled = true;
+            try {
+                const roomRef = getRoomDocRef(currentRoomCode);
+                lastResolvedTurnKey = null;
+                selectedZone = null;
+                await updateDoc(roomRef, {
+                    status: 'playing',
+                    round: 1,
+                    phase: 'A',
+                    p1Choice: null,
+                    p2Choice: null,
+                    p1Score: 0,
+                    p2Score: 0,
+                    p1History: [],
+                    p2History: [],
+                    lastTurnResult: null,
+                    winner: null,
+                    updatedAt: Date.now()
+                });
+                sfx.playWhistle();
+            } catch (error) {
+                console.error("Rematch error:", error);
+                showToast("Gagal memulai ulang pertandingan.", true);
+            } finally {
+                el.rematchBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
